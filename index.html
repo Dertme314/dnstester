@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="DNS diagnostics dashboard. High-fidelity latency benchmarking with real-time charting, grading, and health analysis.">
+    <title>DNS Latency Benchmark</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;700;800&family=Plus+Jakarta+Sans:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+    <div class="aura-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="app">
+        <div class="header">
+            <div class="header-left">
+                <h1>DNS Latency Benchmark</h1>
+                <p>Diagnostic Stream // <span id="current-region-display" style="cursor:pointer; text-decoration:underline;" onclick="openModal('region-modal')">Global Tier</span></p>
+            </div>
+        </div>
+
+        <div class="controls-hud">
+            <button class="btn btn-primary" id="run-btn" aria-label="Start or stop benchmark">
+                <span class="icon-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9-14 9V3z"/></svg></span>
+                <span class="icon-stop" style="display:none"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14"/></svg></span>
+                <span class="btn-text">Start Benchmark</span>
+            </button>
+            <button class="btn btn-secondary" id="reset-btn" aria-label="Reset all benchmark data">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                Reset
+            </button>
+            <div class="hud-divider"></div>
+            <button class="btn btn-secondary" id="copy-btn" disabled aria-label="Copy report to clipboard">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                Report
+            </button>
+            <button class="btn btn-secondary" id="add-provider-btn" aria-label="Add custom provider">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                Custom
+            </button>
+            <button class="btn btn-secondary" id="settings-btn" aria-label="Settings">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Settings
+            </button>
+            <div class="stepper-group">
+                <label>Wave Pace</label>
+                <div class="stepper">
+                    <button class="step-btn" onclick="adjustInterval(-1)" aria-label="Decrease interval">−</button>
+                    <input type="text" class="step-input" id="interval-display" value="1.0s" spellcheck="false">
+                    <button class="step-btn" onclick="adjustInterval(1)" aria-label="Increase interval">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="status-hud" role="region" aria-label="Global Statistics">
+            <div class="status-stat" aria-live="polite">
+                <span class="status-label">Stream Status</span>
+                <span class="status-val"><span class="status-dot" id="status-dot"></span> <span id="stream-text">Idle</span></span>
+            </div>
+            <div class="status-stat">
+                <span class="status-label">Total Waves</span>
+                <span class="status-val" id="status-waves">0</span>
+            </div>
+            <div class="status-stat">
+                <span class="status-label">Data Points</span>
+                <span class="status-val" id="status-samples">0</span>
+            </div>
+            <div class="status-stat">
+                <span class="status-label">Top Performer</span>
+                <span class="status-val" id="status-best">--</span>
+            </div>
+            <div class="status-stat" style="justify-content: center; align-items: flex-end;">
+                <div class="health-badge" id="health-pill">Health: --</div>
+            </div>
+        </div>
+
+        <div class="chart-box">
+            <div class="chart-top">
+                <div class="chart-title">Real-Time Latency Analytics</div>
+            </div>
+            <canvas id="latency-chart"></canvas>
+            <div class="chart-legend" id="chart-legend"></div>
+        </div>
+
+        <div class="provider-grid" id="provider-grid"></div>
+    </div>
+
+    <div class="modal-overlay" id="setup-modal">
+        <div class="modal-card" id="modal-card"></div>
+    </div>
+
+    <div class="modal-overlay" id="custom-provider-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <div class="modal-title">Add Custom Provider</div>
+                    <div class="modal-subtitle">Deploy a new DoH endpoint to the matrix</div>
+                </div>
+                <button class="modal-close" onclick="closeModal('custom-provider-modal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 1rem;">
+                    <div class="input-group">
+                        <label for="custom-name">Provider Identifier</label>
+                        <input type="text" id="custom-name" class="input-field" placeholder="e.g. NextDNS Pro">
+                    </div>
+                    <div class="input-group">
+                        <label for="custom-url">DoH Endpoint URL</label>
+                        <input type="text" id="custom-url" class="input-field" placeholder="https://...">
+                    </div>
+                    <div class="input-group">
+                        <label>Accent Color</label>
+                        <div class="color-input-wrapper">
+                            <input type="color" id="custom-color" value="#ffffff">
+                            <span style="font-size: 0.7rem; font-weight: 700; color: var(--text-low);">PICK THEME</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="border:none; padding-top: 1rem;">
+                <button class="btn btn-primary" id="save-custom-btn" style="width: 100%;">Deploy Provider</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <div class="modal-title">Benchmark Engine Settings</div>
+                    <div class="modal-subtitle">Configure advanced diagnostics parameters</div>
+                </div>
+                <button class="modal-close" onclick="closeModal('settings-modal')">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 1rem;">
+                    <div class="input-group">
+                        <label>Timeout (ms)</label>
+                        <input type="number" id="cfg-timeout" class="input-field" value="5000" step="500" min="500">
+                    </div>
+                    <div class="input-group">
+                        <label>Avg Window</label>
+                        <input type="number" id="cfg-avg-window" class="input-field" value="10" step="1" min="1">
+                    </div>
+                    <div class="input-group">
+                        <label>Wave Limit</label>
+                        <input type="number" id="cfg-wave-limit" class="input-field" value="0" step="1" min="0">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer" style="border:none; padding-top: 1rem;">
+                <button class="btn btn-secondary" id="export-btn" style="width: 100%;">Export Session Data</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay active" id="region-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <div class="modal-title">Select Testing Region</div>
+                    <div class="modal-subtitle">Optimize benchmark for your location</div>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="map-container">
+                    <div id="hover-region-name" class="hover-label">Select Region</div>
+                    <div id="map-mount" class="map-mount">
+                        <svg id="world-map" viewBox="0 0 2000 857" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <text x="1000" y="400" fill="var(--accent)" font-family="var(--sans)" font-size="24" text-anchor="middle" id="map-loading-text">Loading Interactive Map...</text>
+                        </svg>
+                    </div>
+                </div>
+                <div class="region-grid">
+                    <button class="region-btn" onclick="setRegion('global')">Worldwide</button>
+                    <button class="region-btn" onclick="setRegion('na')">North America</button>
+                    <button class="region-btn" onclick="setRegion('eu')">Europe</button>
+                    <button class="region-btn" onclick="setRegion('asia')">Asia</button>
+                    <button class="region-btn" onclick="setRegion('me')">Middle East</button>
+                    <button class="region-btn" onclick="setRegion('ru')">Russia</button>
+                    <button class="region-btn" onclick="setRegion('oc')">Oceania</button>
+                    <button class="region-btn" onclick="setRegion('sa')">South America</button>
+                    <button class="region-btn" onclick="setRegion('af')">Africa</button>
+                    <button class="region-btn" onclick="setRegion('all')" style="grid-column: span 3; background: var(--accent); color: var(--bg-main);">Test All Providers</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="copy-toast">Report copied to clipboard</div>
+
+    <script type="module" src="./js/app.js"></script>
+</body>
+</html>
