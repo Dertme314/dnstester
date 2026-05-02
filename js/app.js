@@ -494,35 +494,42 @@ async function runWave(signal) {
   waveCount++;
   const waveId = waveCount;
   const currentLatencies = new Array(providers.length).fill(null);
-  
+
   const probeTasks = providers.map(async (p, i) => {
     if (stats[i].isOffline) return;
     if (signal?.aborted) return;
-    
-    // Small stagger to avoid browser request limits
-    await new Promise(r => setTimeout(r, i * 20));
-    
+
+    await new Promise((r) => setTimeout(r, i * 20));
+
     const card = $(`card-${i}`);
     if (card) card.classList.add("testing");
-    
+
     const probeController = new AbortController();
     const probeSignal = probeController.signal;
     const timeoutId = setTimeout(() => {
       probeController.abort();
-    }, 8000); // 8 second hard limit
+    }, 8000);
 
     const start = performance.now();
     try {
       let url = p.url;
-      if (url.includes("dns-query") || url.includes("dns.google") || url.includes("doh")) {
+      if (
+        url.includes("dns-query") ||
+        url.includes("dns.google") ||
+        url.includes("doh")
+      ) {
         const dummyQuery = "q80BAAABAAAAAAAAA3d3dwdnb29nbGUDY29tAAABAAE";
         url += (url.includes("?") ? "&" : "?") + "dns=" + dummyQuery;
       }
       url += (url.includes("?") ? "&" : "?") + "z=" + Date.now();
 
-      await fetch(url, { mode: "no-cors", cache: "no-cache", signal: probeSignal });
+      await fetch(url, {
+        mode: "no-cors",
+        cache: "no-cache",
+        signal: probeSignal,
+      });
       clearTimeout(timeoutId);
-      
+
       const lat = Math.round(performance.now() - start);
       stats[i].failCount = 0;
       stats[i].tooSlow = false;
@@ -537,7 +544,7 @@ async function runWave(signal) {
       } else {
         stats[i].failCount++;
       }
-      
+
       if (stats[i].failCount >= 3) {
         stats[i].isOffline = true;
         if (card) card.classList.add("offline");
@@ -548,13 +555,10 @@ async function runWave(signal) {
     }
   });
 
-  // Race: wait for all probes OR 4 seconds
   await Promise.race([
     Promise.all(probeTasks),
-    new Promise(r => setTimeout(r, 4000))
+    new Promise((r) => setTimeout(r, 4000)),
   ]);
-
-  // Update chart with whatever we have so far
   chart.pushValues(currentLatencies);
   fullHistory.push({
     wave: waveId,
